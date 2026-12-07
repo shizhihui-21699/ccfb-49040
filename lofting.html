@@ -1,0 +1,571 @@
+<title>木船放样台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --bg:#f5f2ea; --fg:#2b2721; --panel:#fffdf7; --line:#d9d2c2; --grid:#e7e1d2;
+  --accent:#1f6f8b; --accent2:#b3541e; --ok:#2e7d32; --bad:#c62828;
+  --locked:#96907f; --comb:#c2185b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1d1a16; --fg:#e9e4d8; --panel:#27231d; --line:#453f33; --grid:#37322a;
+    --accent:#63b4d1; --accent2:#e08a4c; --ok:#7bc47f; --bad:#ef5350;
+    --locked:#7d7768; --comb:#f06292; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1d1a16; --fg:#e9e4d8; --panel:#27231d; --line:#453f33; --grid:#37322a;
+  --accent:#63b4d1; --accent2:#e08a4c; --ok:#7bc47f; --bad:#ef5350;
+  --locked:#7d7768; --comb:#f06292; color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+.app{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+h1{font-size:1.25rem;margin:0 0 4px;}
+.sub{opacity:.7;font-size:.85rem;margin:0 0 14px;}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start;}
+.views{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;}
+.view h3{margin:2px 0 6px;font-size:.85rem;font-weight:600;}
+.view h3 span{opacity:.55;font-weight:400;font-size:.75rem;}
+#v-profile{grid-column:1;}
+#v-plan{grid-column:1;}
+#v-body{grid-column:2;grid-row:1 / span 2;}
+svg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none;}
+.panel{display:flex;flex-direction:column;gap:10px;min-width:0;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+.card h3{margin:0 0 8px;font-size:.85rem;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:8px;}
+label{display:flex;flex-direction:column;font-size:.75rem;gap:2px;opacity:.9;}
+input[type=number],input[type=text]{font:inherit;font-size:.8rem;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box;}
+button{font:inherit;font-size:.8rem;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);cursor:pointer;}
+button:hover{border-color:var(--accent);color:var(--accent);}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.chk{flex-direction:row;align-items:center;gap:6px;font-size:.78rem;}
+.hint{font-size:.72rem;opacity:.65;line-height:1.5;margin:8px 0 0;}
+.banner{border-radius:7px;padding:6px 9px;font-size:.8rem;margin-bottom:8px;}
+.banner.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);}
+.banner.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);}
+.flist{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
+.frow{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;padding:2px 6px;border-radius:5px;}
+.frow.ok span:last-child{color:var(--ok);}
+.frow.bad{background:color-mix(in srgb,var(--bad) 9%,transparent);}
+.frow.bad span:last-child{color:var(--bad);}
+.tablecard{margin-top:14px;}
+#otable{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;overflow-x:auto;white-space:pre;margin:0;line-height:1.55;}
+#copyMsg{font-size:.75rem;color:var(--ok);margin-left:8px;}
+/* svg */
+.grid{stroke:var(--grid);stroke-width:1;}
+.axis{stroke:var(--line);stroke-width:1.5;}
+.ends{stroke:var(--fg);stroke-width:1.4;opacity:.6;}
+.keel{stroke:var(--accent);stroke-width:2.6;fill:none;}
+.sheer{stroke:var(--accent2);stroke-width:2.6;fill:none;}
+.wll{stroke:var(--accent);stroke-width:1.2;fill:none;opacity:.55;}
+.cage{stroke:var(--locked);stroke-width:.7;stroke-dasharray:3 3;fill:none;opacity:.55;}
+.secB{stroke:var(--accent);stroke-width:1.6;fill:none;}
+.secS{stroke:var(--accent2);stroke-width:1.6;fill:none;}
+.frm{stroke:var(--locked);stroke-width:.7;stroke-dasharray:2 3;fill:none;opacity:.55;}
+.comb{stroke:var(--comb);stroke-width:.6;opacity:.75;}
+.lbl{font-size:9px;fill:var(--fg);opacity:.55;}
+.pt{fill:var(--panel);stroke:var(--accent);stroke-width:2;cursor:grab;}
+.pt:hover{fill:var(--accent);}
+.lk{fill:var(--locked);}
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;}
+  .views{grid-template-columns:1fr;}
+  #v-body{grid-column:1;grid-row:auto;}
+}
+</style>
+
+<div class="app">
+  <h1>木船放样台 · 型线图三视图</h1>
+  <p class="sub">纵剖、半宽、横剖三图互为投影、同源联动。单位：米。拖动圆点改型线，方块为船型定死的锁定点。</p>
+  <div class="layout">
+    <div class="views">
+      <div class="view" id="v-profile"><h3>纵剖图 <span>站向 × 高度（龙骨线、甲板边线、纵剖线）</span></h3><svg id="svgProfile" viewBox="0 0 760 340"></svg></div>
+      <div class="view" id="v-plan"><h3>半宽图 <span>站向 × 半宽（甲板边线及各纵线水平投影）</span></h3><svg id="svgPlan" viewBox="0 0 760 300"></svg></div>
+      <div class="view" id="v-body"><h3>横剖图 <span>半宽 × 高度（中线右=船首段，左=船尾段）</span></h3><svg id="svgBody" viewBox="0 0 480 660"></svg></div>
+    </div>
+    <aside class="panel">
+      <div class="card">
+        <h3>船型参数</h3>
+        <div class="grid2">
+          <label>船长 L (m)<input id="inL" type="number" step="0.1" min="2" max="30" value="8"></label>
+          <label>型宽 B (m)<input id="inB" type="number" step="0.05" min="0.5" max="8" value="2.2"></label>
+          <label>型深 D (m)<input id="inD" type="number" step="0.05" min="0.3" max="4" value="0.8"></label>
+          <label>站数<input id="inNJ" type="number" min="5" max="15" step="2" value="9"></label>
+          <label>纵线数<input id="inNK" type="number" min="4" max="7" value="5"></label>
+        </div>
+        <div class="btns">
+          <button id="btnRebuild">按参数重建船型</button>
+          <button id="btnReset">恢复默认船型</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>型线操作</h3>
+        <div class="btns">
+          <button id="btnFair">自动光顺</button>
+          <button id="btnLock">将当前端部切线定死</button>
+        </div>
+        <label class="chk"><input id="chkComb" type="checkbox" checked> 显示曲率梳（梳齿应平滑渐变）</label>
+        <p class="hint">纵剖图拖点改高度，半宽图拖点改半宽，横剖图两者兼改；三图共享同一型值网，一处改、处处跟。龙骨线与甲板边线的端点及端部切线方向被船型定死（方块），不可随手拖。</p>
+      </div>
+      <div class="card">
+        <h3>光顺检查</h3>
+        <div id="fairBanner" class="banner ok"></div>
+        <div id="flist" class="flist"></div>
+        <p class="hint">过关标准：① 型线不得回弯；② 每条型线至多 1 个拐点（首部凹度、舷部外飘属合法船型，超过才算多余拐点）；③ 曲率相邻相对突变 ≤ 25%（每线采样 140 点、曲率梳滤波后判定）。</p>
+      </div>
+      <div class="card">
+        <h3>肋骨坐标表</h3>
+        <div class="grid2">
+          <label>肋距 (m)<input id="inFrame" type="number" step="0.05" min="0.1" value="0.5"></label>
+          <label>水线高 (m，逗号分隔)<input id="inWL" type="text" value="0.15,0.30,0.45,0.60"></label>
+        </div>
+        <button id="btnCopy">复制坐标表</button><span id="copyMsg"></span>
+      </div>
+    </aside>
+  </div>
+  <section class="card tablecard">
+    <h3>肋骨样板坐标表（按肋距切出，半宽自中线量起）</h3>
+    <pre id="otable"></pre>
+  </section>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const f1=v=>v.toFixed(1);
+const JUMP_LIM=0.25;
+
+const S={L:8,B:2.2,D:0.8,NJ:9,NK:5,X:[],net:[],locks:null,comb:true,frame:0.5,wlText:'0.15,0.30,0.45,0.60'};
+const lastTr={};
+let drag=null;
+
+/* ---------- 三次样条（自然/夹持端部导数） ---------- */
+function spline1D(xs,ys,m0=null,mn=null){
+  const n=xs.length-1,h=[],sl=[];
+  for(let i=0;i<n;i++){h.push(xs[i+1]-xs[i]);sl.push((ys[i+1]-ys[i])/h[i]);}
+  const N=n+1,a=new Array(N).fill(0),b=new Array(N).fill(0),c=new Array(N).fill(0),r=new Array(N).fill(0);
+  if(m0===null){b[0]=1;}else{b[0]=2*h[0];c[0]=h[0];r[0]=6*(sl[0]-m0);}
+  for(let i=1;i<n;i++){a[i]=h[i-1];b[i]=2*(h[i-1]+h[i]);c[i]=h[i];r[i]=6*(sl[i]-sl[i-1]);}
+  if(mn===null){b[n]=1;}else{a[n]=h[n-1];b[n]=2*h[n-1];r[n]=6*(mn-sl[n-1]);}
+  for(let i=1;i<N;i++){const w=a[i]/b[i-1];b[i]-=w*c[i-1];r[i]-=w*r[i-1];}
+  const M=new Array(N);M[n]=r[n]/b[n];
+  for(let i=n-1;i>=0;i--)M[i]=(r[i]-c[i]*M[i+1])/b[i];
+  const idx=x=>{if(x<=xs[0])return 0;if(x>=xs[n])return n-1;let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(xs[m]<=x)lo=m;else hi=m;}return lo;};
+  return{
+    eval(x){const i=idx(x),hh=h[i],A=(xs[i+1]-x)/hh,B=(x-xs[i])/hh;
+      return M[i]*Math.pow(xs[i+1]-x,3)/(6*hh)+M[i+1]*Math.pow(x-xs[i],3)/(6*hh)+(ys[i]-M[i]*hh*hh/6)*A+(ys[i+1]-M[i+1]*hh*hh/6)*B;},
+    d1(x){const i=idx(x),hh=h[i];return -M[i]*Math.pow(xs[i+1]-x,2)/(2*hh)+M[i+1]*Math.pow(x-xs[i],2)/(2*hh)+sl[i]-(M[i+1]-M[i])*hh/6;},
+    d2(x){const i=idx(x),hh=h[i];return M[i]*(xs[i+1]-x)/hh+M[i+1]*(x-xs[i])/hh;}
+  };
+}
+
+/* ---------- 船型数据 ---------- */
+function buildNet(){
+  const{L,B,D,NJ,NK}=S;S.X=[];S.net=[];
+  for(let j=0;j<NJ;j++)S.X.push(j*L/(NJ-1));
+  const Bh=B/2,zk=[],zs=[],ys=[];
+  for(let j=0;j<NJ;j++){
+    const t=2*j/(NJ-1)-1;
+    zk.push(0.10*Math.pow(Math.abs(t),3));
+    zs.push(D+0.16*t*t+0.06*t);
+    ys.push(Bh*Math.pow(Math.max(0,1-Math.pow(Math.abs(t-0.08),2.0)),0.6));
+  }
+  ys[0]=0.34*Bh;ys[NJ-1]=0.03*Bh;
+  fairLine(ys,ys.map((_,j)=>j===0||j===NJ-1));
+  for(let k=0;k<NK;k++){S.net.push([]);
+    for(let j=0;j<NJ;j++){
+      const s=k/(NK-1);
+      S.net[k].push({y:k===0?0:ys[j]*Math.sin(Math.PI/2*Math.pow(s,0.85)),z:zk[j]+s*(zs[j]-zk[j])});
+    }}
+}
+function computeLocks(){
+  const top=S.NK-1,NJ=S.NJ;
+  S.locks={prof:{},plan:{}};
+  for(const k of[0,top]){
+    const zs=S.net[k].map(p=>p.z);
+    S.locks.prof[k]={vL:zs[0],mL:(zs[1]-zs[0])/(S.X[1]-S.X[0]),vR:zs[NJ-1],mR:(zs[NJ-1]-zs[NJ-2])/(S.X[NJ-1]-S.X[NJ-2])};
+  }
+  const ys=S.net[top].map(p=>p.y);
+  S.locks.plan[top]={vL:ys[0],mL:(ys[1]-ys[0])/(S.X[1]-S.X[0]),vR:ys[NJ-1],mR:(ys[NJ-1]-ys[NJ-2])/(S.X[NJ-1]-S.X[NJ-2])};
+}
+function enforce(){
+  const top=S.NK-1,NJ=S.NJ;
+  for(let j=0;j<NJ;j++)S.net[0][j].y=0;
+  S.net[0][0].z=S.locks.prof[0].vL;S.net[0][NJ-1].z=S.locks.prof[0].vR;
+  S.net[top][0].z=S.locks.prof[top].vL;S.net[top][NJ-1].z=S.locks.prof[top].vR;
+  S.net[top][0].y=S.locks.plan[top].vL;S.net[top][NJ-1].y=S.locks.plan[top].vR;
+  // 端部切线定死：锁定行的次端点钉在端点切线射线上（钳在物理界内，防止粗站距下切线外插穿出基线）
+  for(const k of[0,top]){
+    const lk=S.locks.prof[k];
+    S.net[k][1].z=clamp(lk.vL+lk.mL*(S.X[1]-S.X[0]),0,3);
+    S.net[k][NJ-2].z=clamp(lk.vR+lk.mR*(S.X[NJ-2]-S.X[NJ-1]),0,3);
+  }
+  const pl=S.locks.plan[top];
+  S.net[top][1].y=clamp(pl.vL+pl.mL*(S.X[1]-S.X[0]),0,S.B);
+  S.net[top][NJ-2].y=clamp(pl.vR+pl.mR*(S.X[NJ-2]-S.X[NJ-1]),0,S.B);
+  for(const row of S.net)for(const p of row)if(p.y<0)p.y=0;
+}
+const isLockedPoint=(k,j)=>(k===0||k===S.NK-1)&&(j<=1||j>=S.NJ-2);
+
+/* ---------- 光顺（保弦线四阶差分法） ---------- */
+function fairLine(vals,fixed){
+  const n=vals.length;if(n<3)return;
+  const v0=vals[0],v1=vals[n-1];
+  let res=vals.map((v,i)=>v-(v0+(v1-v0)*i/(n-1)));
+  const iters=n>=5?150:80;
+  for(let it=0;it<iters;it++){
+    const nr=res.slice();
+    if(n>=5){
+      for(let i=2;i<n-2;i++){
+        if(fixed[i])continue;
+        nr[i]=res[i]-0.1*(res[i-2]-4*res[i-1]+6*res[i]-4*res[i+1]+res[i+2]);
+      }
+    }
+    for(const i of[1,n-2]){
+      if(i<1||i>n-2||fixed[i])continue;
+      nr[i]=res[i]+0.3*((res[i-1]+res[i+1])/2-res[i]);
+    }
+    res=nr;
+  }
+  for(let i=0;i<n;i++)if(!fixed[i])vals[i]=v0+(v1-v0)*i/(n-1)+res[i];
+}
+function fairNet(){
+  const NJ=S.NJ,NK=S.NK;
+  for(let round=0;round<2;round++){
+    for(let k=0;k<NK;k++)for(const coord of['y','z']){
+      if(k===0&&coord==='y')continue;
+      const vals=S.net[k].map(p=>p[coord]);
+      const fixed=S.net[k].map((p,j)=>j===0||j===NJ-1||isLockedPoint(k,j));
+      fairLine(vals,fixed);
+      vals.forEach((v,j)=>{if(!fixed[j])S.net[k][j][coord]=v;});
+    }
+    for(let j=0;j<NJ;j++)for(const coord of['y','z']){
+      const vals=[],fixed=[];
+      for(let k=0;k<NK;k++){vals.push(S.net[k][j][coord]);fixed.push(k===0||k===NK-1||(coord==='y'&&k===0));}
+      fairLine(vals,fixed);
+      vals.forEach((v,k)=>{if(!fixed[k])S.net[k][j][coord]=v;});
+    }
+    enforce();
+  }
+}
+function autoFair(){fairNet();renderAll();}
+
+/* ---------- 样条组装 ---------- */
+function rowSplines(){
+  const prof=[],plan=[];
+  for(let k=0;k<S.NK;k++){
+    const lk=S.locks.prof[k];
+    prof.push(spline1D(S.X,S.net[k].map(p=>p.z),lk?lk.mL:null,lk?lk.mR:null));
+    if(k===0)plan.push(null);
+    else{const pl=S.locks.plan[k];plan.push(spline1D(S.X,S.net[k].map(p=>p.y),pl?pl.mL:null,pl?pl.mR:null));}
+  }
+  return{prof,plan};
+}
+function sampleSection(pts,n){
+  const s=[0];
+  for(let k=1;k<pts.length;k++)s.push(s[k-1]+Math.hypot(pts[k].y-pts[k-1].y,pts[k].z-pts[k-1].z));
+  const sy=spline1D(s,pts.map(p=>p.y)),sz=spline1D(s,pts.map(p=>p.z)),L=s[s.length-1]||1;
+  const out=[];
+  for(let i=0;i<=n;i++){const u=L*i/n;out.push({y:sy.eval(u),z:sz.eval(u)});}
+  return out;
+}
+const framesX=()=>{const a=[];if(S.frame>0.01)for(let x=S.frame;x<S.L-1e-6;x+=S.frame)a.push(x);return a;};
+const wlHeights=()=>S.wlText.split(/[,，\s]+/).map(parseFloat).filter(v=>isFinite(v)&&v>0).sort((a,b)=>a-b);
+
+/* ---------- 曲率与光顺判定 ---------- */
+function analyze(pts){
+  const n=pts.length,ks=new Array(n).fill(0);
+  for(let i=1;i<n-1;i++){
+    const ax=pts[i].x-pts[i-1].x,ay=pts[i].y-pts[i-1].y,bx=pts[i+1].x-pts[i].x,by=pts[i+1].y-pts[i].y;
+    const den=Math.hypot(ax,ay)*Math.hypot(bx,by)*Math.hypot(pts[i+1].x-pts[i-1].x,pts[i+1].y-pts[i-1].y);
+    ks[i]=den>1e-12?2*(ax*by-ay*bx)/den:0;
+  }
+  ks[0]=ks[1]||0;ks[n-1]=ks[n-2]||0;
+  return{pts,ks};
+}
+const maxk=an=>an.ks.reduce((m,k)=>Math.max(m,Math.abs(k)),0);
+function metricsOf(an,nCtrl=9){
+  const{pts,ks}=an;let reversal=false;
+  const ds=[];
+  for(let i=1;i<pts.length;i++)ds.push(Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  for(let i=1;i<pts.length-1;i++){
+    const ax=pts[i].x-pts[i-1].x,ay=pts[i].y-pts[i-1].y,bx=pts[i+1].x-pts[i].x,by=pts[i+1].y-pts[i].y;
+    if(ax*bx+ay*by<-1e-9){reversal=true;break;}
+  }
+  // 总转角过小 ≈ 直线，直线即光顺
+  let turn=0;
+  for(let i=1;i<ks.length-1;i++)turn+=Math.abs(ks[i])*(ds[i-1]+ds[i])/2;
+  if(turn<0.06)return{kmax:maxk(an),sign:0,jump:0,reversal};
+  // 滑动平均滤波后再判拐点与突变，避免数值噪声误判
+  const n=ks.length,sk=new Array(n).fill(0);
+  for(let i=0;i<n;i++){
+    let s=0,c=0;
+    for(let d=-2;d<=2;d++){const j=i+d;if(j>=0&&j<n){s+=ks[j];c++;}}
+    sk[i]=s/c;
+  }
+  let kmax=0;for(const k of sk)kmax=Math.max(kmax,Math.abs(k));
+  if(kmax<1e-8)return{kmax,sign:0,jump:0,reversal};
+  const band=0.1*kmax;
+  // 同号曲率段（lobe）；完全落在端部 8% 弧长内的是定死切线的过渡段，不计拐点
+  const runs=[];let cur=null;
+  for(let i=0;i<n;i++){
+    const s=Math.abs(sk[i])>band?(sk[i]>0?1:-1):0;
+    if(s===0)continue;
+    if(cur&&cur.s===s)cur.i1=i;
+    else{cur={s,i0:i,i1:i};runs.push(cur);}
+  }
+  const ez=Math.max(Math.floor(n*0.08),Math.round(n/Math.max(2,nCtrl-1)));
+  const mid=runs.filter(r=>!(r.i1<=ez||r.i0>=n-1-ez));
+  let sign=0;
+  for(let i=1;i<mid.length;i++)if(mid[i].s!==mid[i-1].s)sign++;
+  let jump=0;
+  for(let i=1;i<n;i++)jump=Math.max(jump,Math.abs(sk[i]-sk[i-1]));
+  return{kmax,sign,jump:jump/kmax,reversal};
+}
+function fairStatus(m,budget){
+  if(m.reversal)return{ok:false,why:'存在回弯'};
+  if(m.sign>budget)return{ok:false,why:`多余拐点 ${m.sign} 个（允许 ${budget}）`};
+  if(m.jump>JUMP_LIM)return{ok:false,why:`曲率突变 ${Math.round(m.jump*100)}%`};
+  return{ok:true};
+}
+
+/* ---------- 视图绘制 ---------- */
+function makeTr(W,H,pad,x0,x1,y0,y1){
+  const sx=(W-2*pad)/(x1-x0),sy=(H-2*pad)/(y1-y0);
+  return{X:x=>pad+(x-x0)*sx,Y:y=>H-pad-(y-y0)*sy,invX:px=>x0+(px-pad)/sx,invY:py=>y0+(H-pad-py)/sy};
+}
+const pathD=(tr,pts)=>pts.map((p,i)=>`${i?'L':'M'}${f1(tr.X(p.x))},${f1(tr.Y(p.y))}`).join('');
+function combD(tr,an,sc){
+  let d='';const pts=an.pts;
+  for(let i=2;i<pts.length-2;i+=3){
+    const tx=pts[i+1].x-pts[i-1].x,ty=pts[i+1].y-pts[i-1].y,tl=Math.hypot(tx,ty)||1;
+    const e=an.ks[i]*sc;
+    d+=`M${f1(tr.X(pts[i].x))},${f1(tr.Y(pts[i].y))}L${f1(tr.X(pts[i].x+(-ty/tl)*e))},${f1(tr.Y(pts[i].y+(tx/tl)*e))}`;
+  }
+  return d;
+}
+function computeRanges(){
+  let zmax=0.5,zmin=0,ymax=0.3;
+  for(const row of S.net)for(const p of row){zmax=Math.max(zmax,p.z);zmin=Math.min(zmin,p.z);ymax=Math.max(ymax,p.y);}
+  return{z0:zmin-0.12,z1:zmax+0.22,y1:ymax*1.18+0.06};
+}
+const profName=k=>k===0?'纵剖·龙骨线':k===S.NK-1?'纵剖·甲板边线':`纵剖·${k}#纵线`;
+const planName=k=>k===S.NK-1?'半宽·甲板边线':`半宽·${k}#纵线`;
+
+function renderProfile(R,items,sp){
+  const W=760,H=340,pad=36,top=S.NK-1;
+  const tr=makeTr(W,H,pad,-0.4,S.L+0.4,R.z0,R.z1);lastTr.profile=tr;
+  let g='';
+  S.X.forEach((x,j)=>{
+    g+=`<line class="grid" x1="${f1(tr.X(x))}" y1="${f1(tr.Y(R.z0))}" x2="${f1(tr.X(x))}" y2="${f1(tr.Y(R.z1))}"/>`;
+    g+=`<text class="lbl" x="${f1(tr.X(x))}" y="${H-16}" text-anchor="middle">${j}站</text>`;
+  });
+  for(const w of wlHeights()){
+    if(w<R.z0||w>R.z1)continue;
+    g+=`<line class="grid" x1="${pad}" y1="${f1(tr.Y(w))}" x2="${W-pad}" y2="${f1(tr.Y(w))}"/>`;
+    g+=`<text class="lbl" x="4" y="${f1(tr.Y(w))+3}">${w.toFixed(2)}</text>`;
+  }
+  g+=`<line class="axis" x1="${pad}" y1="${f1(tr.Y(0))}" x2="${W-pad}" y2="${f1(tr.Y(0))}"/>`;
+  const curves=[];
+  for(let k=0;k<S.NK;k++){
+    const pts=[];for(let i=0;i<=140;i++){const x=S.X[0]+(S.L)*i/140;pts.push({x,y:sp.prof[k].eval(x)});}
+    const an=analyze(pts);curves.push(an);
+    g+=`<path class="cage" d="${pathD(tr,S.X.map((x,j)=>({x,y:S.net[k][j].z})))}"/>`;
+    g+=`<path class="${k===0?'keel':k===top?'sheer':'wll'}" d="${pathD(tr,pts)}"/>`;
+    items.push({name:profName(k),budget:1,m:metricsOf(an,S.NJ)});
+  }
+  g+=`<line class="ends" x1="${f1(tr.X(0))}" y1="${f1(tr.Y(S.net[0][0].z))}" x2="${f1(tr.X(0))}" y2="${f1(tr.Y(S.net[top][0].z))}"/>`;
+  g+=`<line class="ends" x1="${f1(tr.X(S.L))}" y1="${f1(tr.Y(S.net[0][S.NJ-1].z))}" x2="${f1(tr.X(S.L))}" y2="${f1(tr.Y(S.net[top][S.NJ-1].z))}"/>`;
+  if(S.comb){
+    const mk=Math.max(...curves.map(maxk))||1,sc=0.09*Math.hypot(S.L,R.z1-R.z0)/mk;
+    for(const an of curves)g+=`<path class="comb" d="${combD(tr,an,sc)}"/>`;
+  }
+  for(let k=0;k<S.NK;k++)for(let j=0;j<S.NJ;j++){
+    const cx=tr.X(S.X[j]),cy=tr.Y(S.net[k][j].z);
+    g+=isLockedPoint(k,j)
+      ?`<rect class="lk" x="${f1(cx-4)}" y="${f1(cy-4)}" width="8" height="8"/>`
+      :`<circle class="pt" cx="${f1(cx)}" cy="${f1(cy)}" r="6" data-k="${k}" data-j="${j}"/>`;
+  }
+  return g;
+}
+function renderPlan(R,items,sp){
+  const W=760,H=300,pad=36,top=S.NK-1;
+  const tr=makeTr(W,H,pad,-0.4,S.L+0.4,-0.06,R.y1);lastTr.plan=tr;
+  let g='';
+  S.X.forEach((x,j)=>{
+    g+=`<line class="grid" x1="${f1(tr.X(x))}" y1="${f1(tr.Y(-0.06))}" x2="${f1(tr.X(x))}" y2="${f1(tr.Y(R.y1))}"/>`;
+    g+=`<text class="lbl" x="${f1(tr.X(x))}" y="${H-8}" text-anchor="middle">${j}站</text>`;
+  });
+  g+=`<line class="axis" x1="${pad}" y1="${f1(tr.Y(0))}" x2="${W-pad}" y2="${f1(tr.Y(0))}"/>`;
+  const curves=[];
+  for(let k=1;k<S.NK;k++){
+    const pts=[];for(let i=0;i<=140;i++){const x=S.X[0]+S.L*i/140;pts.push({x,y:sp.plan[k].eval(x)});}
+    const an=analyze(pts);curves.push(an);
+    g+=`<path class="cage" d="${pathD(tr,S.X.map((x,j)=>({x,y:S.net[k][j].y})))}"/>`;
+    g+=`<path class="${k===top?'sheer':'wll'}" d="${pathD(tr,pts)}"/>`;
+    items.push({name:planName(k),budget:1,m:metricsOf(an,S.NJ)});
+  }
+  if(S.comb){
+    const mk=Math.max(...curves.map(maxk))||1,sc=0.09*Math.hypot(S.L,R.y1)/mk;
+    for(const an of curves)g+=`<path class="comb" d="${combD(tr,an,sc)}"/>`;
+  }
+  for(let k=1;k<S.NK;k++)for(let j=0;j<S.NJ;j++){
+    const cx=tr.X(S.X[j]),cy=tr.Y(S.net[k][j].y);
+    g+=isLockedPoint(k,j)
+      ?`<rect class="lk" x="${f1(cx-4)}" y="${f1(cy-4)}" width="8" height="8"/>`
+      :`<circle class="pt" cx="${f1(cx)}" cy="${f1(cy)}" r="6" data-k="${k}" data-j="${j}"/>`;
+  }
+  return g;
+}
+function renderBody(R,items,sp){
+  const W=480,H=660,pad=44,top=S.NK-1,yl=R.y1;
+  const tr=makeTr(W,H,pad,-yl,yl,R.z0,R.z1);lastTr.body=tr;
+  let g='';
+  for(const w of wlHeights()){
+    if(w<R.z0||w>R.z1)continue;
+    g+=`<line class="grid" x1="${pad}" y1="${f1(tr.Y(w))}" x2="${W-pad}" y2="${f1(tr.Y(w))}"/>`;
+    g+=`<text class="lbl" x="4" y="${f1(tr.Y(w))+3}">${w.toFixed(2)}</text>`;
+  }
+  g+=`<line class="axis" x1="${f1(tr.X(0))}" y1="${pad}" x2="${f1(tr.X(0))}" y2="${H-pad}"/>`;
+  g+=`<line class="axis" x1="${pad}" y1="${f1(tr.Y(0))}" x2="${W-pad}" y2="${f1(tr.Y(0))}"/>`;
+  // 肋骨（虚线）
+  for(const fx of framesX()){
+    const pts=[];for(let k=0;k<S.NK;k++)pts.push({y:k===0?0:sp.plan[k].eval(fx),z:sp.prof[k].eval(fx)});
+    const smp=sampleSection(pts,50),side=fx>=S.L/2?1:-1;
+    g+=`<path class="frm" d="${pathD(tr,smp.map(p=>({x:side*p.y,y:p.z})))}"/>`;
+  }
+  // 横剖线
+  const curves=[];
+  for(let j=0;j<S.NJ;j++){
+    const side=2*j>=S.NJ-1?1:-1;
+    const raw=[];for(let k=0;k<S.NK;k++)raw.push({y:S.net[k][j].y,z:S.net[k][j].z});
+    const smp=sampleSection(raw,100);
+    const disp=smp.map(p=>({x:side*p.y,y:p.z}));
+    const an=analyze(disp);curves.push(an);
+    g+=`<path class="cage" d="${pathD(tr,raw.map(p=>({x:side*p.y,y:p.z})))}"/>`;
+    g+=`<path class="${side>0?'secB':'secS'}" d="${pathD(tr,disp)}"/>`;
+    g+=`<text class="lbl" x="${f1(tr.X(side*(S.net[top][j].y+0.07)))}" y="${f1(tr.Y(S.net[top][j].z))}" text-anchor="middle">${j}</text>`;
+    items.push({name:`横剖·${j}站`,budget:1,m:metricsOf(an,S.NK)});
+  }
+  if(S.comb){
+    const mk=Math.max(...curves.map(maxk))||1,sc=0.09*Math.hypot(2*yl,R.z1-R.z0)/mk;
+    for(const an of curves)g+=`<path class="comb" d="${combD(tr,an,sc)}"/>`;
+  }
+  for(let j=0;j<S.NJ;j++){
+    const side=2*j>=S.NJ-1?1:-1;
+    for(let k=0;k<S.NK;k++){
+      const cx=tr.X(side*S.net[k][j].y),cy=tr.Y(S.net[k][j].z);
+      g+=isLockedPoint(k,j)
+        ?`<rect class="lk" x="${f1(cx-4)}" y="${f1(cy-4)}" width="8" height="8"/>`
+        :`<circle class="pt" cx="${f1(cx)}" cy="${f1(cy)}" r="6" data-k="${k}" data-j="${j}"/>`;
+    }
+  }
+  return g;
+}
+
+/* ---------- 光顺面板与坐标表 ---------- */
+function renderFairness(items){
+  let pass=0;
+  $('flist').innerHTML=items.map(it=>{
+    const st=fairStatus(it.m,it.budget);if(st.ok)pass++;
+    return`<div class="frow ${st.ok?'ok':'bad'}"><span>${it.name}</span><span>${st.ok?'✓ 光顺':'✗ '+st.why}</span></div>`;
+  }).join('');
+  const all=pass===items.length;
+  $('fairBanner').className='banner '+(all?'ok':'bad');
+  $('fairBanner').textContent=all?`✓ 全船 ${items.length} 条型线光顺过关`:`光顺检查：${pass}/${items.length} 条过关 —— 手调或点「自动光顺」`;
+}
+function halfAt(smp,z){
+  let best=null;
+  for(let i=1;i<smp.length;i++){
+    const z0=smp[i-1].z,z1=smp[i].z;
+    if((z0-z)*(z1-z)<=0&&z0!==z1){
+      const y=smp[i-1].y+(z-z0)*(smp[i].y-smp[i-1].y)/(z1-z0);
+      if(best===null||y>best)best=y;
+    }
+  }
+  return best;
+}
+function renderTable(sp){
+  const top=S.NK-1,wl=wlHeights(),L=[];
+  L.push(`木船放样 · 肋骨样板坐标表    单位: 米(m)，半宽自中线量起`);
+  L.push(`船长 ${S.L.toFixed(2)}  型宽 ${S.B.toFixed(2)}  型深 ${S.D.toFixed(2)}  站距 ${(S.L/(S.NJ-1)).toFixed(3)}（${S.NJ-1} 等分）  肋距 ${S.frame.toFixed(2)}`);
+  L.push(`水线高: ${wl.map(w=>w.toFixed(2)).join('  ')||'（未设）'}`);
+  L.push('');
+  L.push(['肋骨','X','龙骨高',...wl.map((_,i)=>`WL${i+1}半宽`),'甲板半宽','甲板高'].join('\t'));
+  framesX().forEach((x,i)=>{
+    const pts=[];for(let k=0;k<S.NK;k++)pts.push({y:k===0?0:sp.plan[k].eval(x),z:sp.prof[k].eval(x)});
+    const smp=sampleSection(pts,300);
+    const halves=wl.map(w=>{const v=halfAt(smp,w);return v===null?'—':v.toFixed(3);});
+    L.push([`#${i+1}`,x.toFixed(3),sp.prof[0].eval(x).toFixed(3),...halves,sp.plan[top].eval(x).toFixed(3),sp.prof[top].eval(x).toFixed(3)].join('\t'));
+  });
+  $('otable').textContent=L.join('\n');
+}
+function renderAll(){
+  const R=computeRanges(),sp=rowSplines(),items=[];
+  $('svgProfile').innerHTML=renderProfile(R,items,sp);
+  $('svgPlan').innerHTML=renderPlan(R,items,sp);
+  $('svgBody').innerHTML=renderBody(R,items,sp);
+  renderFairness(items);
+  renderTable(sp);
+}
+
+/* ---------- 交互 ---------- */
+function svgPoint(svg,e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());}
+for(const[id,view]of[['svgProfile','profile'],['svgPlan','plan'],['svgBody','body']]){
+  $(id).addEventListener('pointerdown',e=>{
+    const t=e.target;
+    if(!t.dataset||t.dataset.k===undefined)return;
+    e.preventDefault();
+    drag={view,k:+t.dataset.k,j:+t.dataset.j,svg:$(id)};
+  });
+}
+window.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const tr=lastTr[drag.view];if(!tr)return;
+  const p=svgPoint(drag.svg,e),{k,j}=drag;
+  if(drag.view==='profile'){S.net[k][j].z=clamp(tr.invY(p.y),-0.1,3);}
+  else if(drag.view==='plan'){S.net[k][j].y=clamp(tr.invY(p.y),0,S.B);}
+  else{
+    const side=2*j>=S.NJ-1?1:-1;
+    if(k>0)S.net[k][j].y=clamp(side*tr.invX(p.x),0,S.B);
+    S.net[k][j].z=clamp(tr.invY(p.y),-0.1,3);
+  }
+  enforce();renderAll();
+});
+window.addEventListener('pointerup',()=>{drag=null;});
+
+$('btnRebuild').onclick=()=>{
+  S.L=clamp(parseFloat($('inL').value)||8,2,30);
+  S.B=clamp(parseFloat($('inB').value)||2.2,0.5,8);
+  S.D=clamp(parseFloat($('inD').value)||0.8,0.3,4);
+  S.NJ=clamp(Math.round(parseInt($('inNJ').value)||9),5,15);
+  S.NK=clamp(Math.round(parseInt($('inNK').value)||5),4,7);
+  S.net=[];buildNet();computeLocks();enforce();fairNet();renderAll();
+};
+$('btnReset').onclick=()=>{
+  $('inL').value=8;$('inB').value=2.2;$('inD').value=0.8;$('inNJ').value=9;$('inNK').value=5;
+  $('btnRebuild').onclick();
+};
+$('btnFair').onclick=autoFair;
+$('btnLock').onclick=()=>{computeLocks();enforce();renderAll();};
+$('chkComb').onchange=e=>{S.comb=e.target.checked;renderAll();};
+$('inFrame').onchange=e=>{S.frame=clamp(parseFloat(e.target.value)||0.5,0.05,5);renderAll();};
+$('inWL').onchange=e=>{S.wlText=e.target.value;renderAll();};
+$('btnCopy').onclick=()=>{
+  const t=$('otable').textContent;
+  const done=()=>{$('copyMsg').textContent='已复制';setTimeout(()=>$('copyMsg').textContent='',1500);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done).catch(()=>{fallbackCopy();});
+  }else fallbackCopy();
+  function fallbackCopy(){
+    const r=document.createRange();r.selectNodeContents($('otable'));
+    const sel=getSelection();sel.removeAllRanges();sel.addRange(r);done();
+  }
+};
+
+/* ---------- 启动 ---------- */
+buildNet();computeLocks();enforce();fairNet();renderAll();
+</script>
